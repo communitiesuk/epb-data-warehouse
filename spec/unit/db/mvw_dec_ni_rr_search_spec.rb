@@ -113,6 +113,14 @@ describe "DEC NI Recommendations Report" do
       expected = expected_ni_800_report.map { |row| row.except("recommendation_item") }
       expect(actual.length).to eq 5
       expect(actual).to match_array expected
+
+      non_short_items = lambda do |rows|
+        rows.reject { |row| row["payback_type"] == "SHORT" }
+            .map { |row| row.slice("payback_type", "recommendation_item") }
+      end
+
+      expect(non_short_items.call(result))
+        .to match_array(non_short_items.call(expected_ni_800_report))
     end
 
     it "returns the correct recommendations for the NI DEC with schema_type CEPC-NI-6.0 recommendation report" do
