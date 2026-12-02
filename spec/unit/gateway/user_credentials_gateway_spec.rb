@@ -14,8 +14,91 @@ describe Gateway::UserCredentialsGateway do
   end
 
   describe "#bearer_token_exists" do
-    context "when checking for an existing token" do
+    context "when checking for an existing token last used today" do
       before do
+        Timecop.freeze(Time.now)
+
+        dynamo_db_client.stub_responses(:query, {
+          items: [
+            {
+              "UserId" => "user_id",
+              "GSI1_PK" => "TOKEN##{token}",
+              "ExpiresAt" => (Date.current + 5.years).to_time.to_i,
+              "Attributes" => {
+                "LastUsedAt" => Date.current.iso8601,
+              },
+            },
+          ],
+          count: 1,
+        })
+      end
+
+      it "returns true" do
+        expect(gateway.bearer_token_exists?(token)).to be(true)
+
+        query_request = dynamo_db_client.api_requests.find { |req| req[:operation_name] == :query }
+        expect(query_request[:params][:key_condition_expression]).to eq("GSI1_PK = :token")
+        expect(query_request[:params][:expression_attribute_values]).to eq({ ":token" => { s: "TOKEN##{token}" } })
+      end
+
+      it "does not update the last used at dates" do
+        gateway.bearer_token_exists?(token)
+
+        expect(dynamo_db_client.api_requests).not_to include(hash_including(operation_name: :update_item))
+      end
+    end
+
+    context "when checking for an existing token last used before today" do
+      before do
+        Timecop.freeze(Time.now)
+
+        dynamo_db_client.stub_responses(:query, {
+          items: [
+            {
+              "UserId" => "user_id",
+              "GSI1_PK" => "TOKEN##{token}",
+              "Attributes" => {
+                "LastUsedAt" => "2012-01-01",
+              },
+            },
+          ],
+          count: 1,
+        })
+      end
+
+      it "returns true" do
+        expect(gateway.bearer_token_exists?(token)).to be(true)
+
+        query_request = dynamo_db_client.api_requests.find { |req| req[:operation_name] == :query }
+        expect(query_request[:params][:key_condition_expression]).to eq("GSI1_PK = :token")
+        expect(query_request[:params][:expression_attribute_values]).to eq({ ":token" => { s: "TOKEN##{token}" } })
+      end
+
+      it "updates the last used at dates" do
+        gateway.bearer_token_exists?(token)
+
+        expires = (Date.current + 5.years).to_time.to_i
+
+        expect(dynamo_db_client.api_requests.pluck(:operation_name, :params)).to include(
+          [:update_item,
+           { key: { "UserId" => { s: "user_id" } },
+             update_expression: "SET ExpiresAt = :expires_at, #attributes.#last_used_at = :today",
+             expression_attribute_names: { "#attributes" => "Attributes", "#last_used_at" => "LastUsedAt" },
+             expression_attribute_values: { ":today" => { s: Date.current.iso8601 }, ":expires_at" => { n: expires.to_s } },
+             table_name: "test_users_v2_table" }],
+          [:update_item,
+           { key: { "UserId" => { s: "user_id" }, "Type" => { s: "PROFILE" } },
+             update_expression: "SET ExpiresAt = :expires_at",
+             expression_attribute_values: { ":expires_at" => { n: expires.to_s } },
+             table_name: "test_users_v2_table" }],
+        )
+      end
+    end
+
+    context "when checking for an existing token never used before" do
+      before do
+        Timecop.freeze(Time.now)
+
         dynamo_db_client.stub_responses(:query, {
           items: [
             {
@@ -29,10 +112,15 @@ describe Gateway::UserCredentialsGateway do
 
       it "returns true" do
         expect(gateway.bearer_token_exists?(token)).to be(true)
+      end
 
-        query_request = dynamo_db_client.api_requests.find { |req| req[:operation_name] == :query }
-        expect(query_request[:params][:key_condition_expression]).to eq("GSI1_PK = :token")
-        expect(query_request[:params][:expression_attribute_values]).to eq({ ":token" => { s: "TOKEN##{token}" } })
+      it "updates the last used at dates" do
+        gateway.bearer_token_exists?(token)
+
+        expect(dynamo_db_client.api_requests.pluck(:operation_name)).to include(
+          :update_item,
+          :update_item,
+        )
       end
     end
 
