@@ -23,6 +23,7 @@ describe Gateway::UserCredentialsGateway do
             {
               "UserId" => "user_id",
               "GSI1_PK" => "TOKEN##{token}",
+              "ExpiresAt" => (Date.current + 5.years).to_time.to_i,
               "Attributes" => {
                 "LastUsedAt" => Date.current.iso8601,
               },
@@ -76,13 +77,21 @@ describe Gateway::UserCredentialsGateway do
       it "updates the last used at dates" do
         gateway.bearer_token_exists?(token)
 
+        expires = (Date.current + 5.years).to_time.to_i
+
         expect(dynamo_db_client.api_requests.pluck(:operation_name, :params)).to include(
           [:update_item,
            { key: { "UserId" => { s: "user_id" } },
-             update_expression: "#attributes.#last_used_at = :today",
+             update_expression: "SET ExpiresAt = :expires_at, #attributes.#last_used_at = :today",
              expression_attribute_names: { "#attributes" => "Attributes", "#last_used_at" => "LastUsedAt" },
              condition_expression: "attribute_exists(UserId)",
-             expression_attribute_values: { ":today" => { s: Date.current.iso8601 } },
+             expression_attribute_values: { ":today" => { s: Date.current.iso8601 }, ":expires_at" => { n: expires.to_s } },
+             table_name: "test_users_v2_table" }],
+          [:update_item,
+           { key: { "UserId" => { s: "user_id" }, "Type" => { s: "PROFILE" } },
+             update_expression: "SET ExpiresAt = :expires_at",
+             condition_expression: "attribute_exists(UserId)",
+             expression_attribute_values: { ":expires_at" => { n: expires.to_s } },
              table_name: "test_users_v2_table" }],
         )
       end
@@ -111,6 +120,7 @@ describe Gateway::UserCredentialsGateway do
         gateway.bearer_token_exists?(token)
 
         expect(dynamo_db_client.api_requests.pluck(:operation_name)).to include(
+          :update_item,
           :update_item,
         )
       end
