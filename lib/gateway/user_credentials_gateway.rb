@@ -2,6 +2,8 @@ require "aws-sdk-dynamodb"
 
 module Gateway
   class UserCredentialsGateway
+    YEARS_TO_EXPIRATION = 5
+
     def initialize(dynamo_db_client: nil)
       table_name = ENV.fetch("EPB_DATA_USER_CREDENTIAL_V2_TABLE_NAME")
       client = dynamo_db_client || get_dynamo_db_client
@@ -79,9 +81,11 @@ module Gateway
       now = Date.current
       return if item.dig("Attributes", "LastUsedAt") == now.iso8601
 
+      expires_at = (now + YEARS_TO_EXPIRATION.years).to_time.to_i
+
       @table.update_item(
         key: item.slice("UserId", "Type"),
-        update_expression: "#attributes.#last_used_at = :today",
+        update_expression: "SET ExpiresAt = :expires_at, #attributes.#last_used_at = :today",
         condition_expression: "attribute_exists(UserId)",
         expression_attribute_names: {
           "#attributes" => "Attributes",
@@ -89,6 +93,16 @@ module Gateway
         },
         expression_attribute_values: {
           ":today" => now.iso8601,
+          ":expires_at" => expires_at,
+        },
+      )
+
+      @table.update_item(
+        key: { "UserId" => item["UserId"], "Type" => "PROFILE" },
+        update_expression: "SET ExpiresAt = :expires_at",
+        condition_expression: "attribute_exists(UserId)",
+        expression_attribute_values: {
+          ":expires_at" => expires_at,
         },
       )
     end
