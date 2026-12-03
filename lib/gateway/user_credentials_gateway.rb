@@ -11,19 +11,14 @@ module Gateway
 
     def bearer_token_exists?(bearer_token)
       params = {
-        index_name: "GSI1_PK_Index_All",
+        index_name: "GSI1_PK_Index",
         key_condition_expression: "GSI1_PK = :token",
         expression_attribute_values: { ":token" => "TOKEN##{bearer_token}" },
       }
       response = @table.query(
         **params,
       )
-      return false if response.items.none?
-
-      response.items.each { update_last_used_at(it) }
-      true
-    rescue Aws::DynamoDB::Errors::ConditionalCheckFailedException
-      false
+      response.items.any?
     end
 
     def get_opt_in_users
@@ -73,24 +68,6 @@ module Gateway
       else
         Aws::DynamoDB::Client.new(stub_responses: true)
       end
-    end
-
-    def update_last_used_at(item)
-      now = Date.current
-      return if item.dig("Attributes", "LastUsedAt") == now.iso8601
-
-      @table.update_item(
-        key: item.slice("UserId", "Type"),
-        update_expression: "SET #attributes.#last_used_at = :today",
-        condition_expression: "attribute_exists(UserId)",
-        expression_attribute_names: {
-          "#attributes" => "Attributes",
-          "#last_used_at" => "LastUsedAt",
-        },
-        expression_attribute_values: {
-          ":today" => now.iso8601,
-        },
-      )
     end
   end
 end
