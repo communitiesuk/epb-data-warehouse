@@ -34,7 +34,6 @@ require "rspec/snapshot"
 require_relative "samples"
 require_relative "test_loader"
 
-# See Gateway::ApiClient
 ENV["EPB_AUTH_CLIENT_ID"] = "test.id"
 ENV["EPB_AUTH_CLIENT_SECRET"] = "test.client.secret"
 ENV["EPB_AUTH_SERVER"] = "http://test-auth-server.gov.uk"
@@ -44,8 +43,8 @@ ENV["JWT_ISSUER"] = "test.issuer"
 ENV["JWT_SECRET"] = "test.secret"
 ENV["AWS_S3_USER_DATA_BUCKET_NAME"] = "user-data"
 ENV["EPB_DATA_USER_CREDENTIAL_V2_TABLE_NAME"] = "test_users_v2_table"
-
-ENV["RACK_ENV"] = "test"
+ENV["APP_ENV"] = "test"
+ENV["STAGE"] = "test"
 
 WebMock.disable_net_connect!(
   allow_localhost: true,
