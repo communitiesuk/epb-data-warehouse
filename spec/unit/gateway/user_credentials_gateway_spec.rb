@@ -79,7 +79,7 @@ describe Gateway::UserCredentialsGateway do
         expect(dynamo_db_client.api_requests.pluck(:operation_name, :params)).to include(
           [:update_item,
            { key: { "UserId" => { s: "user_id" } },
-             update_expression: "#attributes.#last_used_at = :today",
+             update_expression: "SET #attributes.#last_used_at = :today",
              expression_attribute_names: { "#attributes" => "Attributes", "#last_used_at" => "LastUsedAt" },
              condition_expression: "attribute_exists(UserId)",
              expression_attribute_values: { ":today" => { s: Date.current.iso8601 } },

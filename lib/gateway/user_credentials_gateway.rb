@@ -81,7 +81,7 @@ module Gateway
 
       @table.update_item(
         key: item.slice("UserId", "Type"),
-        update_expression: "#attributes.#last_used_at = :today",
+        update_expression: "SET #attributes.#last_used_at = :today",
         condition_expression: "attribute_exists(UserId)",
         expression_attribute_names: {
           "#attributes" => "Attributes",
