@@ -10,6 +10,10 @@ class Gateway::AssessmentSearchGateway
     return unless VALID_COUNTRY_IDS.include?(country_id)
     return if document_clone[:assessment_type] == AC_CERTIFICATE_TYPE
 
+    if document_clone[:registration_date].blank?
+      raise ArgumentError, "Cannot insert assessment #{assessment_id} into assessment_search without a registration_date (partition key)"
+    end
+
     created_at = document_clone[:created_at] || Time.now
     sql = <<-SQL
     INSERT INTO assessment_search (
