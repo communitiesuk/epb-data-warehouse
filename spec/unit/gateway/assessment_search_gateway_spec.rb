@@ -258,6 +258,15 @@ describe Gateway::AssessmentSearchGateway do
       end
     end
 
+    context "when the document has no registration date" do
+      let(:document) { rdsap.merge("registration_date" => nil) }
+
+      it "raises an error naming the assessment and does not save a row" do
+        expect { gateway.insert_assessment(assessment_id:, document:, country_id:) }.to raise_error(ArgumentError, /#{assessment_id}.*registration_date/)
+        expect(search.length).to eq 0
+      end
+    end
+
     context "when the EPC has a nil address line" do
       let(:document) do
         rdsap.merge({ "address_line_1" => nil })
