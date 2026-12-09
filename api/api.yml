@@ -2,36 +2,46 @@ openapi: 3.0.4
 
 info:
   title: Energy Performance of Buildings Data API
-  description: Public API for EPB Data integrations
+  description: |-
+    Public API for searching and retrieving energy performance of buildings data.
+    Part of the "Get energy performance of buildings data" service.
   contact:
     name: MHCLG Digital helpdesk (prefix email subject with "EPB")
     email: mhclg.digital-services@communities.gov.uk
-  version: 0.0.1
+  version: 1.0.0
 
 servers:
   - url: 'https://api.get-energy-performance-data.communities.gov.uk'
     description: Base URL for the Energy Performance of Buildings Data API
 
 tags:
-  - name: Domestic
-    description: Domestic property operations
-  - name: Delta
-    description: EPC changes between 2 dates
-  - name: Data
-    description: EPC certificate data
+  - name: Energy certificate data
+    description: Fetch the full data for a particular energy certificate using its reference number
+  - name: Domestic EPCs
+    description: Search for domestic EPC reference numbers and download files of domestic EPC data
+  - name: Non-domestic EPCs
+    description: Search for non-domestic EPC reference numbers and download files of non-domestic EPC data
+  - name: Display Energy Certificates (DECs)
+    description: Search for DEC reference numbers and download files of DEC data
+  - name: Lookup codes
+    description: Look up the meaning of various codes that are returned as the values of some data points in energy certificate data
+  - name: Deltas
+    description: |- 
+      Retrieve details of all certificate data changes between 2 dates.
+      Possible data changes are removal and updates to associated UPRNs.
+  - name: Search
+    description: Search for different types of energy certificate
   - name: Files
-    description: Bulk Certificate file downloads
-  - name: Codes
-    description: EPC data codes
+    description: Download files of bulk certificate data via an API
 
 paths:
   /api/certificate:
     get:
       tags:
-        - Data
+        - Energy certificate data
       summary: /api/certificate
       description: |-
-        Fetch a certificate
+        Fetch the full data for a particular certificate
 
       operationId: fetch-certificate
       security:
@@ -67,10 +77,10 @@ paths:
   /api/codes:
     get:
       tags:
-        - Codes
+        - Lookup codes
       summary: /api/codes
       description: |-
-       Fetch a list of codes currently available from which you can query for more info
+       Fetch a list of the code translation keys available
       operationId: look-up-codes
       security:
         - bearerToken: [ ]
@@ -85,10 +95,10 @@ paths:
   /api/codes/info:
     get:
       tags:
-        - Codes
+        - Lookup codes
       summary: /api/codes/info
       description: |-
-        Fetch the value(s) for a code by key and/or schema version
+        Fetch the value(s) for a particular code by key and/or schema version
       operationId: look-up-codes-values
       security:
         - bearerToken: [ ]
@@ -125,8 +135,8 @@ paths:
   /api/deltas:
     get:
       tags:
-        - Delta
-      summary: Search certificates that have changed between two dates
+        - Deltas
+      summary: Search certificates that have been removed or had their associated UPRN updated between two dates
       description: |-
         Search EPCs changes between date_start and date_end
       operationId: delta-certificates
@@ -185,8 +195,8 @@ paths:
   /api/domestic/search:
     get:
       tags:
+        - Domestic EPCs
         - Search
-        - Domestic
       summary: Search for domestic certificates
       description: |-
         Search EPCs by
@@ -353,8 +363,8 @@ paths:
   /api/non-domestic/search:
     get:
       tags:
+        - Non-domestic EPCs
         - Search
-        - Non-domestic
       summary: Search for non-domestic certificates
       description: |-
         Search EPCs by
@@ -522,9 +532,9 @@ paths:
   /api/display/search:
     get:
       tags:
+        - Display Energy Certificates (DECs)
         - Search
-        - Display
-      summary: Search for display energy certificates
+      summary: Search for DECs
       description: |-
         Search DECs by
           - date_start and date_end
@@ -692,10 +702,10 @@ paths:
     get:
       tags:
         - Files
-        - Domestic
+        - Domestic EPCs
       summary: Download domestic full-load CSV
       description: |
-        Redirects to a pre-signed S3 URL for the domestic full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the domestic full-load ZIP file
       operationId: download-domestic-full-load-csv
       security:
         - bearerToken: []
@@ -724,10 +734,10 @@ paths:
     get:
       tags:
         - Files
-        - Domestic
-      summary: Get info about domestic full-load CSV
+        - Domestic EPCs
+      summary: Get information about the domestic EPC full-load CSV
       description: |
-        Returns metadata about the domestic full-load ZIP file.
+        Returns metadata about the domestic full-load ZIP file
       operationId: get-domestic-full-load-info-json
       security:
         - bearerToken: []
@@ -755,10 +765,10 @@ paths:
     get:
       tags:
         - Files
-        - Domestic
+        - Domestic EPCs
       summary: Download domestic full-load JSON
       description: |
-        Redirects to a pre-signed S3 URL for the domestic full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the domestic full-load ZIP file
       operationId: download-domestic-full-load-json
       security:
         - bearerToken: [ ]
@@ -787,10 +797,10 @@ paths:
     get:
       tags:
         - Files
-        - Domestic
-      summary: Get info about domestic full-load JSON
+        - Domestic EPCs
+      summary: Get information about the domestic EPC full-load JSON file
       description: |
-        Returns metadata about the domestic full-load ZIP file.
+        Returns metadata about the domestic full-load ZIP file
       operationId: get-domestic-full-load-info
       security:
         - bearerToken: [ ]
@@ -818,10 +828,10 @@ paths:
     get:
       tags:
         - Files
-        - Non-domestic
-      summary: Download non domestic full-load CSV
+        - Non-domestic EPCs
+      summary: Download the non-domestic full-load CSV
       description: |
-        Redirects to a pre-signed S3 URL for the non domestic full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the non-domestic full-load ZIP file
       operationId: download-non-domestic-full-load-csv
       security:
         - bearerToken: [ ]
@@ -850,10 +860,10 @@ paths:
     get:
       tags:
         - Files
-        - Non-domestic
-      summary: Get info about non-domestic full-load CSV
+        - Non-domestic EPCs
+      summary: Get information about the non-domestic EPC full-load CSV file
       description: |
-        Returns metadata about the non-domestic full-load ZIP file.
+        Returns metadata about the non-domestic full-load ZIP file
       operationId: get-non-domestic-full-load-info-csv
       security:
         - bearerToken: [ ]
@@ -881,10 +891,10 @@ paths:
     get:
       tags:
         - Files
-        - Non-domestic
+        - Non-domestic EPCs
       summary: Download non-domestic full-load JSON
       description: |
-        Redirects to a pre-signed S3 URL for the non-domestic full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the non-domestic full-load ZIP file
       operationId: download-non-domestic-full-load-json
       security:
         - bearerToken: [ ]
@@ -913,10 +923,10 @@ paths:
     get:
       tags:
         - Files
-        - Non-domestic
-      summary: Get info about non domestic full-load JSON
+        - Non-domestic EPCs
+      summary: Get information about the non-domestic EPC full-load JSON file
       description: |
-        Returns metadata about the non domestic full-load ZIP file.
+        Returns metadata about the non-domestic full-load ZIP file
       operationId: get-non-domestic-full-load-info
       security:
         - bearerToken: [ ]
@@ -944,10 +954,10 @@ paths:
     get:
       tags:
         - Files
-        - Non-domestic
+        - Non-domestic EPCs
       summary: Download non-domestic recommendations full-load JSON
       description: |
-        Redirects to a pre-signed S3 URL for the non-domestic recommendations full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the non-domestic recommendations full-load ZIP file
       operationId: download-non-domestic-recommendations-full-load-json
       security:
         - bearerToken: [ ]
@@ -976,10 +986,10 @@ paths:
     get:
       tags:
         - Files
-        - Non-domestic
-      summary: Get info about non domestic full-load JSON
+        - Non-domestic EPCs
+      summary: Get information about the non-domestic EPC recommendations full-load JSON file
       description: |
-        Returns metadata about the non domestic recommendations full-load ZIP file.
+        Returns metadata about the non-domestic recommendations full-load ZIP file
       operationId: get-non-domestic-recommendations-full-load-info
       security:
         - bearerToken: [ ]
@@ -1007,10 +1017,10 @@ paths:
     get:
       tags:
         - Files
-        - Display
-      summary: Download display full-load CSV
+        - Display Energy Certificates (DECs)
+      summary: Download DEC full-load CSV
       description: |
-        Redirects to a pre-signed S3 URL for the non domestic full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the Display Energy Certificate full-load ZIP file
       operationId: download-display-full-load-csv
       security:
         - bearerToken: [ ]
@@ -1039,10 +1049,10 @@ paths:
     get:
       tags:
         - Files
-        - Display
+        - Display Energy Certificates (DECs)
       summary: Get info about non-domestic full-load CSV
       description: |
-        Returns metadata about the display full-load ZIP file.
+        Returns metadata about the DEC full-load ZIP file
       operationId: get-dispplay-full-load-info-csv
       security:
         - bearerToken: [ ]
@@ -1070,10 +1080,10 @@ paths:
     get:
       tags:
         - Files
-        - Display
-      summary: Download display full-load JSON
+        - Display Energy Certificates (DECs)
+      summary: Download the DEC full-load JSON file
       description: |
-        Redirects to a pre-signed S3 URL for the non-domestic full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the non-domestic full-load ZIP file
       operationId: download-display-full-load-json
       security:
         - bearerToken: [ ]
@@ -1102,10 +1112,10 @@ paths:
     get:
       tags:
         - Files
-        - Display
-      summary: Get info about display full-load JSON
+        - Display Energy Certificates (DECs)
+      summary: Get info about the DEC full-load JSON
       description: |
-        Returns metadata about the display full-load ZIP file.
+        Returns metadata about the DEC full-load ZIP file
       operationId: get-non-display-full-load-info-json
       security:
         - bearerToken: [ ]
@@ -1133,10 +1143,10 @@ paths:
     get:
       tags:
         - Files
-        - Display
-      summary: Download display recommendations full-load JSON
+        - Display Energy Certificates (DECs)
+      summary: Download DEC recommendation reports full-load JSON
       description: |
-        Redirects to a pre-signed S3 URL for the non-domestic recommendations full-load ZIP file.
+        Redirects to a pre-signed S3 URL for the non-domestic recommendations full-load ZIP file
       operationId: download-display-recommendations-full-load-json
       security:
         - bearerToken: [ ]
@@ -1165,10 +1175,10 @@ paths:
     get:
       tags:
         - Files
-        - Display
-      summary: Get info about display full-load JSON
+        - Display Energy Certificates (DECs)
+      summary: Get information about the DEC full-load JSON file
       description: |
-        Returns metadata about the display recommendations full-load ZIP file.
+        Returns metadata about the DEC recommendation reports full-load ZIP file
       operationId: get-display-recommendations-full-load-info
       security:
         - bearerToken: [ ]
