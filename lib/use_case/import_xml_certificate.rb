@@ -3,6 +3,7 @@ module UseCase
     include Helper::MetaDataRule
 
     class UnimportableAssessment < RuntimeError; end
+    class MissingRegistrationDate < StandardError; end
 
     def initialize(import_certificate_data_use_case:, assessment_attribute_gateway:, certificate_gateway:, recovery_list_gateway:, assessments_country_id_gateway:, logger: nil)
       @import_certificate_data_use_case = import_certificate_data_use_case
@@ -47,12 +48,6 @@ module UseCase
       raise UnimportableAssessment if should_exclude?(meta_data:)
       raise UnimportableAssessment if is_cancelled?(meta_data:)
 
-      if @assessment_attribute_gateway.assessment_exists(assessment_id)
-        Helper::Stopwatch.log_elapsed_time @logger, "deleted EAV attributes for assessment #{assessment_id}" do
-          @assessment_attribute_gateway.delete_attributes_by_assessment(assessment_id)
-        end
-      end
-
       parse = UseCase::ParseXmlCertificate.new
 
       certificate = parse.execute(xml:,
@@ -60,6 +55,19 @@ module UseCase
                                   assessment_id:)
       raise UnimportableAssessment if certificate.nil?
       raise UnimportableAssessment if meta_data[:greenDeal] == true
+
+      if certificate["registration_date"].blank?
+        raise MissingRegistrationDate,
+              "Parsed certificate #{assessment_id} has no registration_date " \
+              "(schema_type: #{meta_data[:schemaType].inspect}, type_of_assessment: #{meta_data[:typeOfAssessment].inspect}, " \
+              "parsed keys: #{certificate.keys.length})"
+      end
+
+      if @assessment_attribute_gateway.assessment_exists(assessment_id)
+        Helper::Stopwatch.log_elapsed_time @logger, "deleted EAV attributes for assessment #{assessment_id}" do
+          @assessment_attribute_gateway.delete_attributes_by_assessment(assessment_id)
+        end
+      end
 
       certificate["assessment_address_id"] = meta_data[:assessmentAddressId]
       certificate["created_at"] = Helper::DateTime.convert_atom_to_db_datetime(meta_data[:createdAt]) if meta_data[:createdAt]

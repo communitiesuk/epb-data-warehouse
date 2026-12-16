@@ -355,6 +355,49 @@ describe UseCase::ImportXmlCertificate do
     end
   end
 
+  context "when the parsed certificate has no registration date" do
+    let(:sample) do
+      Samples.xml("RdSAP-Schema-20.0.0").gsub(%r{<Registration-Date>.*?</Registration-Date>}m, "")
+    end
+
+    before do
+      allow(certificate_gateway).to receive(:fetch_meta_data).and_return({
+        schemaType: "RdSAP-Schema-20.0.0",
+        assessmentAddressId: "UPRN-000000000000",
+        typeOfAssessment: "RdSAP",
+        optOut: false,
+        createdAt: "2021-07-21T11:26:28.045Z",
+        greenDeal: false,
+      })
+      allow(database_gateway).to receive(:delete_attributes_by_assessment)
+      allow(recovery_list_gateway).to receive(:retries_left).and_return(1)
+      allow(Sentry).to receive(:capture_exception)
+      use_case.execute(assessment_id, queue_name: :assessments)
+    end
+
+    it "does not trigger an import" do
+      expect(import_certificate_data_use_case).not_to have_received(:execute)
+    end
+
+    it "does not delete existing attributes for the assessment" do
+      expect(database_gateway).not_to have_received(:delete_attributes_by_assessment)
+    end
+
+    it "does not clear the assessment from the recovery list" do
+      expect(recovery_list_gateway).not_to have_received(:clear_assessment)
+    end
+
+    it "reports an attempt to process the assessment onto the recovery list" do
+      expect(recovery_list_gateway).to have_received(:register_attempt).with(payload: assessment_id, queue: :assessments)
+    end
+
+    it "reports a descriptive error to sentry on the last attempt" do
+      expect(Sentry).to have_received(:capture_exception).with(
+        an_instance_of(described_class::MissingRegistrationDate).and(having_attributes(message: include(assessment_id, "RdSAP-Schema-20.0.0"))),
+      )
+    end
+  end
+
   context "when the certificate gateway has a bad connection to the api" do
     before do
       allow(certificate_gateway).to receive(:fetch).and_raise(Errors::ConnectionApiError)
