@@ -15,7 +15,7 @@ group :test do
   gem "rubocop-performance", "~> 1.27", require: false
   gem "simplecov", "~>1.4.0"
   gem "timecop", "~> 0.9"
-  gem "webmock", "~> 5.1"
+  gem "webmock", "~> 6.0"
 end
 
 group :development do
